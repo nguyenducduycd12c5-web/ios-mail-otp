@@ -2,6 +2,7 @@
 window.AccountStorage = (() => {
   const ACC_KEY = "muse_ios_accounts_v1";
   const CFG_KEY = "muse_ios_settings_v1";
+  const SESSION_KEY = "muse_ios_active_session_v1";
 
   const DEFAULT_SETTINGS = {
     mailWebUrl: "https://tinyhost.shop/",
@@ -27,6 +28,27 @@ window.AccountStorage = (() => {
     const merged = { ...loadSettings(), ...partial };
     localStorage.setItem(CFG_KEY, JSON.stringify(merged));
     return merged;
+  }
+
+  function saveActiveSession(sessionObj) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ ...sessionObj, savedAt: Date.now() }));
+    } catch (_) {}
+  }
+
+  function loadActiveSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearActiveSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
   }
 
   function loadAccounts() {
@@ -228,6 +250,9 @@ window.AccountStorage = (() => {
   return {
     loadSettings,
     saveSettings,
+    saveActiveSession,
+    loadActiveSession,
+    clearActiveSession,
     loadAccounts,
     replaceAccountsRaw,
     isAccountSaved,

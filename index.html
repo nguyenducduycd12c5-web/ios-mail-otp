@@ -93,6 +93,17 @@
           ⚡ TẠO MAIL MỚI &amp; TỰ COPY
         </button>
 
+        <!-- Ô nhập Mail khác có sẵn ngoài mail tool tự tạo để bắt OTP -->
+        <div style="margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(148, 163, 184, 0.14);">
+          <label class="field-label">✉️ Hoặc nhập Mail khác có sẵn để tự động lấy OTP:</label>
+          <div class="input-row">
+            <input type="text" id="inputCustomMail" placeholder="Dán email khác (vd: ten@domain.com)..." />
+            <button type="button" id="btnWatchCustomMail" class="btn btn-warning btn-sm" style="flex-shrink: 0; padding: 0 14px; font-size: 13px;">
+              📡 Lấy OTP
+            </button>
+          </div>
+        </div>
+
         <!-- Hộp hiển thị Mail vừa tạo + Hồ sơ điền nhanh 1 chạm -->
         <div id="activeMailBox" class="active-mail-box" style="display: none;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -292,6 +303,7 @@
   <script src="./js/cloud-sync.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/scriptable-gen.js"></script>
+  <script src="./js/ui-accounts.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

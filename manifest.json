@@ -2,7 +2,7 @@
   "name": "Muse Mail & OTP iOS",
   "short_name": "Mail OTP",
   "description": "Tự động tạo Mail Hide, bắt mã OTP Muse tức thì và quản lý xuất danh sách tài khoản trên iPhone.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
