@@ -1,4 +1,4 @@
-const CACHE_NAME = "muse-mail-otp-v3";
+const CACHE_NAME = "muse-mail-otp-v4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   "./css/ios-theme.css",
   "./js/providers.js",
   "./js/otp-extractor.js",
+  "./js/cloud-sync.js",
   "./js/storage.js",
   "./js/scriptable-gen.js",
   "./js/app.js"

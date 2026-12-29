@@ -39,8 +39,16 @@ window.AccountStorage = (() => {
     }
   }
 
-  function saveAccounts(list) {
+  function replaceAccountsRaw(list) {
+    localStorage.setItem(ACC_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    return list;
+  }
+
+  function saveAccounts(list, triggerCloud = true) {
     localStorage.setItem(ACC_KEY, JSON.stringify(list));
+    if (triggerCloud && window.CloudSync) {
+      window.CloudSync.syncNow({ pushChanges: true }).catch(() => {});
+    }
     return list;
   }
 
@@ -87,16 +95,21 @@ window.AccountStorage = (() => {
   function deleteAccountByEmail(email) {
     if (!email) return loadAccounts();
     const lower = email.trim().toLowerCase();
+    window.CloudSync?.recordDeletedEmail(lower);
     const filtered = loadAccounts().filter((a) => a.email.toLowerCase() !== lower);
     return saveAccounts(filtered);
   }
 
   function deleteAccount(id) {
-    const filtered = loadAccounts().filter((a) => a.id !== id);
+    const all = loadAccounts();
+    const target = all.find((a) => a.id === id);
+    if (target?.email) window.CloudSync?.recordDeletedEmail(target.email);
+    const filtered = all.filter((a) => a.id !== id);
     return saveAccounts(filtered);
   }
 
   function clearAllAccounts() {
+    window.CloudSync?.recordClearAll(loadAccounts());
     return saveAccounts([]);
   }
 
@@ -216,6 +229,7 @@ window.AccountStorage = (() => {
     loadSettings,
     saveSettings,
     loadAccounts,
+    replaceAccountsRaw,
     isAccountSaved,
     upsertAccount,
     deleteAccountByEmail,

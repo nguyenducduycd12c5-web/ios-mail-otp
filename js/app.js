@@ -65,7 +65,41 @@
   function switchTab(tabId) {
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-    if (tabId === "tab-accounts") renderAccountsList();
+    if (tabId === "tab-accounts") {
+      renderAccountsList();
+      pullCloudAndRefresh(false);
+    }
+  }
+
+  async function pullCloudAndRefresh(noisy = false) {
+    if (!window.CloudSync || !CloudSync.getSyncConfig()) return;
+    const res = await CloudSync.syncNow({ pushChanges: false });
+    if (res) {
+      updateCounterBadges();
+      if ($("tab-accounts").classList.contains("active")) renderAccountsList();
+      if (noisy) showToast(`☁️ Đã đồng bộ (${res.length} Acc)!`);
+    }
+  }
+
+  function refreshSyncUi() {
+    const cfg = window.CloudSync?.getSyncConfig();
+    const badge = $("headerSyncBadge");
+    if (cfg) {
+      $("syncSetupBox").style.display = "none";
+      $("syncExtraActions").style.display = "flex";
+      $("inputSyncKey").value = cfg.rawKey;
+      badge.textContent = "☁️ Đã nối";
+      badge.style.background = "rgba(16,185,129,0.18)";
+      badge.style.color = "#6ee7b7";
+      badge.style.borderColor = "rgba(16,185,129,0.4)";
+    } else {
+      $("syncSetupBox").style.display = "block";
+      $("syncExtraActions").style.display = "none";
+      badge.textContent = "☁️ Ghép máy";
+      badge.style.background = "rgba(148,163,184,0.14)";
+      badge.style.color = "#cbd5e1";
+      badge.style.borderColor = "rgba(148,163,184,0.28)";
+    }
   }
 
   async function refreshDomainOptions() {
@@ -394,16 +428,32 @@
   }
 
   function checkUrlHashSync() {
-    if (!window.location.hash.startsWith("#sync_acc=")) return;
-    try {
-      const payload = JSON.parse(decodeURIComponent(window.location.hash.slice("#sync_acc=".length)));
-      if (payload && payload.email) {
-        AccountStorage.upsertAccount(payload);
-        updateCounterBadges();
-        showToast(`✅ Đã đồng bộ Acc từ Scriptable: ${payload.email}`);
+    const h = window.location.hash || "";
+    if (!h) return;
+    if (h.startsWith("#sync_key=")) {
+      try {
+        const key = decodeURIComponent(h.slice("#sync_key=".length)).trim();
+        CloudSync.saveSyncKey(key);
+        refreshSyncUi();
+        pullCloudAndRefresh(true);
+        showToast("☁️ Đã ghép nối Đồng bộ iPhone <-> Máy tính!");
+      } catch (err) {
+        showToast(`⚠️ ${err.message || err}`);
       }
-    } catch (_) {}
-    history.replaceState(null, "", window.location.pathname + window.location.search);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      return;
+    }
+    if (h.startsWith("#sync_acc=")) {
+      try {
+        const payload = JSON.parse(decodeURIComponent(h.slice("#sync_acc=".length)));
+        if (payload && payload.email) {
+          AccountStorage.upsertAccount(payload);
+          updateCounterBadges();
+          showToast(`✅ Đã đồng bộ Acc từ Scriptable: ${payload.email}`);
+        }
+      } catch (_) {}
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   }
 
   function initEvents() {
@@ -569,6 +619,44 @@
     $("modalBackdrop").addEventListener("click", (e) => {
       if (e.target === $("modalBackdrop")) closeModal();
     });
+
+    // Sự kiện Đồng bộ Đám mây iPhone <-> Máy tính
+    $("headerSyncBadge").addEventListener("click", () => {
+      switchTab("tab-accounts");
+      if (!CloudSync.getSyncConfig()) $("syncSetupBox").style.display = "block";
+    });
+    $("btnToggleSyncBox").addEventListener("click", () => {
+      const box = $("syncSetupBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+    $("btnSyncNow").addEventListener("click", () => pullCloudAndRefresh(true));
+    $("btnSaveSyncKey").addEventListener("click", async () => {
+      try {
+        CloudSync.saveSyncKey($("inputSyncKey").value);
+        refreshSyncUi();
+        await pullCloudAndRefresh(true);
+      } catch (err) {
+        showToast(`⚠️ ${err.message || err}`);
+      }
+    });
+    $("btnCopySyncKey").addEventListener("click", async () => {
+      const cfg = CloudSync.getSyncConfig();
+      if (!cfg) return;
+      await copyTextSync(cfg.rawKey);
+      showToast("📋 Đã copy Mã Khóa Đồng Bộ!");
+    });
+    $("btnDisconnectSync").addEventListener("click", () => {
+      if (confirm("Ngắt kết nối đồng bộ đám mây trên thiết bị này? (Dữ liệu đã lưu trên máy vẫn giữ nguyên)")) {
+        CloudSync.clearSyncKey();
+        $("inputSyncKey").value = "";
+        refreshSyncUi();
+      }
+    });
+
+    window.addEventListener("focus", () => pullCloudAndRefresh(false));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") pullCloudAndRefresh(false);
+    });
   }
 
   async function bootstrap() {
@@ -580,10 +668,24 @@
     $("selectExportFormat").value = cfg.exportFormat || "muse_full";
     $("inputBarkKey").value = cfg.barkKey || "";
 
+    CloudSync.onStatusChange(({ state, message, time }) => {
+      const line = $("syncStatusLine");
+      if (!line) return;
+      const icon = state === "ok" ? "🟢" : state === "syncing" ? "🔄" : state === "error" ? "🔴" : "⚪";
+      line.textContent = `${icon} ${message}${state === "ok" ? ` • Lúc ${time}` : ""}`;
+    });
+
+    refreshSyncUi();
     checkUrlHashSync();
     window.addEventListener("hashchange", checkUrlHashSync);
     updateCounterBadges();
     initEvents();
+    pullCloudAndRefresh(false);
+    setInterval(() => {
+      if (document.visibilityState === "visible" && $("tab-accounts").classList.contains("active")) {
+        pullCloudAndRefresh(false);
+      }
+    }, 10000);
     await refreshDomainOptions();
 
     if ("serviceWorker" in navigator) {

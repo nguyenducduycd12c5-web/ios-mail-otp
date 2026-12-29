@@ -1,0 +1,5 @@
+# Không bao giờ commit mã khóa đồng bộ cá nhân hoặc file cấu hình riêng tư lên Git
+MA_KHOA_DONG_BO*
+Mo_Web_Dong_Bo*
+*.secret*
+qr_sync*
