@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mail OTP" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Muse Mail & Auto-OTP iPhone</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./css/ios-theme.css" />
+</head>
+<body>
+  <div id="toast" class="toast">Đã sao chép!</div>
+
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icons/icon.svg" alt="Icon" class="brand-icon" />
+      <div>
+        <div class="brand-title">Muse Mail &amp; OTP</div>
+        <div class="brand-sub">Tự tạo Mail Hide • Bắt OTP • Lưu Acc iPhone</div>
+      </div>
+    </div>
+    <div id="headerAccCount" class="badge-count">0 Acc</div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: TẠO MAIL & BẮT OTP -->
+    <section id="tab-create" class="tab-panel active">
+      <!-- Banner Nổ OTP Khổng Lồ khi có mã gửi về -->
+      <div id="otpBanner" class="otp-banner" style="display: none;">
+        <div style="font-size: 12px; font-weight: 700; color: #a7f3d0; text-transform: uppercase;">
+          🔔 ĐÃ BẮT ĐƯỢC MÃ OTP MỚI (CHẠM ĐỂ COPY)
+        </div>
+        <div id="otpBigValue" class="otp-code-big">------</div>
+        <div id="otpMailSub" style="font-size: 12px; color: #cbd5e1; margin-bottom: 8px;"></div>
+        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" id="btnCopyOtpNow" class="btn btn-success btn-sm">📋 Copy Mã OTP</button>
+          <a id="btnVerifyLink" href="#" target="_blank" rel="noopener" class="btn btn-warning btn-sm" style="display: none; text-decoration: none;">🔗 Mở Link Xác Thực</a>
+        </div>
+      </div>
+
+      <!-- Khung cấu hình Link Web tạo Mail & Tùy chọn nhanh -->
+      <div class="card">
+        <div class="card-title">
+          <span>🌐 Link Web Tạo Mail Hide</span>
+          <button type="button" id="btnReloadDomains" class="btn btn-secondary btn-sm">🔄 Làm mới tên miền</button>
+        </div>
+
+        <div class="field-group">
+          <input type="url" id="inputMailUrl" value="https://tinyhost.shop/" placeholder="Dán link web mail (vd: https://tinyhost.shop/ hoặc mail cũ)" />
+        </div>
+
+        <div class="grid-2 field-group">
+          <div>
+            <label class="field-label">Tên miền (Đã lọc MX sạch cho Muse)</label>
+            <select id="selectDomain">
+              <option value="auto">⚡ Tự chọn tên miền sạch Live</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Kiểu hồ sơ tên / vùng</label>
+            <select id="selectRegion">
+              <option value="jp">🇯🇵 Nhật Bản (Chuẩn Muse JP)</option>
+              <option value="us">🇺🇸 Mỹ / Quốc tế (US)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2 field-group">
+          <div>
+            <label class="field-label">Mật khẩu gán cho Acc</label>
+            <input type="text" id="inputPassword" placeholder="Để trống = Tự sinh" />
+          </div>
+          <div>
+            <label class="field-label">Ghi chú / Mã mời Muse</label>
+            <input type="text" id="inputNote" value="Muse" placeholder="VD: Muse / InviteCode" />
+          </div>
+        </div>
+
+        <button type="button" id="btnCreateMail" class="btn btn-hero">
+          ⚡ TẠO MAIL MỚI &amp; TỰ COPY
+        </button>
+
+        <!-- Hộp hiển thị Mail vừa tạo + Hồ sơ điền nhanh 1 chạm -->
+        <div id="activeMailBox" class="active-mail-box" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 11px; color: #94a3b8; font-weight: 600;">ĐỊA CHỈ MAIL ĐANG CANH OTP (CHẠM ĐỂ COPY):</span>
+            <a id="linkOpenWebInbox" href="https://tinyhost.shop/" target="_blank" rel="noopener" style="font-size: 11px; color: #38bdf8; text-decoration: none;">Mở web gốc ↗</a>
+          </div>
+
+          <button type="button" id="btnCopyActiveMail" class="mail-address-btn">
+            <span id="activeEmailText">---</span>
+            <span style="font-size: 13px; color: #34d399; flex-shrink: 0;">📋 Copy</span>
+          </button>
+
+          <div class="profile-chips">
+            <button type="button" class="chip-btn" id="chipFullName">
+              <span>Họ &amp; Tên (Chạm copy)</span>
+              <strong id="valFullName">---</strong>
+            </button>
+            <button type="button" class="chip-btn" id="chipDob">
+              <span>Ngày sinh &ge;18t</span>
+              <strong id="valDob">---</strong>
+            </button>
+            <button type="button" class="chip-btn" id="chipPass">
+              <span>Mật khẩu Acc</span>
+              <strong id="valPass">---</strong>
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+            <button type="button" id="btnSaveCurrentAcc" class="btn btn-success btn-sm" style="flex: 1;">
+              💾 Lưu vào Danh Sách Acc
+            </button>
+            <button type="button" id="btnRunBgScriptable" class="btn btn-secondary btn-sm" style="flex: 1;">
+              📲 Canh Ngầm &amp; Nổ Banner iOS
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khung Hộp thư đến & Trạng thái quét thời gian thực -->
+      <div class="card">
+        <div class="card-title">
+          <span>📬 Hộp Thư &amp; Trạng Thái Bắt OTP</span>
+          <button type="button" id="btnCheckNow" class="btn btn-secondary btn-sm">🔍 Quét ngay</button>
+        </div>
+        <div class="status-bar">
+          <div>
+            <span id="pollDot" class="dot-pulse dot-idle"></span>
+            <span id="pollStatusText">Bấm "Tạo Mail Mới" để bắt đầu lắng nghe OTP...</span>
+          </div>
+        </div>
+        <div id="inboxList" style="margin-top: 8px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DANH SÁCH ACC ĐÃ TẠO & XUẤT FILE -->
+    <section id="tab-accounts" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>📤 Copy Hàng Loạt &amp; Xuất Danh Sách Acc</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Chọn định dạng Copy / Xuất file</label>
+          <select id="selectExportFormat">
+            <option value="muse_full">Chuẩn Muse Đầy Đủ (email|pass|otp|tên|ngày_sinh|ghi_chú|link)</option>
+            <option value="email_pass">Email | Mật khẩu (email|pass)</option>
+            <option value="email_pass_otp">Email | Mật khẩu | OTP (email|pass|otp)</option>
+            <option value="email_only">Chỉ danh sách Email (mỗi dòng 1 mail)</option>
+          </select>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <button type="button" id="btnCopyAllAcc" class="btn btn-success btn-sm" style="padding: 12px;">
+            📋 Copy Tất Cả
+          </button>
+          <button type="button" id="btnShareIosAcc" class="btn btn-hero btn-sm" style="padding: 12px; font-size: 13px;">
+            📤 Gửi Zalo / Tele / Lưu Tệp
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" id="btnExportTxt" class="btn btn-secondary btn-sm">📥 Tải File .TXT</button>
+          <button type="button" id="btnExportCsv" class="btn btn-secondary btn-sm">📊 Tải File .CSV (Excel)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📋 Các Tài Khoản Đã Lưu (<span id="accTotalLabel">0</span>)</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="btnOpenImportModal" class="btn btn-secondary btn-sm">➕ Nhập Acc</button>
+            <button type="button" id="btnClearAllAcc" class="btn btn-danger btn-sm">🗑️ Xóa hết</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <input type="text" id="inputSearchAcc" placeholder="🔍 Tìm theo email, OTP, ghi chú, mã mời..." />
+        </div>
+
+        <div id="accountsContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CÀI ĐẶT THÔNG BÁO ĐỈNH MÀN HÌNH & CÀI APP IPHONE -->
+    <section id="tab-setup" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>📱 1. Cài Ra Màn Hình Chính iPhone (Như App Thật)</span></div>
+        <div class="step-box">
+          Mở link này bằng <strong>Safari</strong> trên iPhone &rarr; Bấm nút <strong>Chia sẻ (ô vuông có mũi tên lên)</strong> ở thanh dưới cùng &rarr; Chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong>.<br />
+          &rarr; Chạy độc lập 100% full màn hình, <strong>tắt máy tính PC vẫn hoạt động 24/24</strong>, dữ liệu Acc lưu riêng tư ngay trên máy iPhone của anh!
+        </div>
+        <button type="button" id="btnEnableWebNotif" class="btn btn-success" style="width: 100%;">
+          🔔 Cấp Quyền Chuông &amp; Thông Báo Trên App
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🚀 2. Nổ Thông Báo OTP + Tự Copy Khi Đang Ở Trang Muse</span></div>
+        <div class="step-box">
+          Do iOS tự đóng băng tab ngầm sau vài giây khi anh chuyển sang App khác, nếu anh muốn <strong>đang ở màn hình đăng ký Muse mà thông báo OTP tự nổ từ đỉnh màn hình xuống + tự Copy sẵn mã 6 số vào Clipboard</strong>:
+          <ol style="margin: 6px 0 0; padding-left: 18px;">
+            <li>Tải app miễn phí <strong>Scriptable</strong> trên App Store iPhone.</li>
+            <li>Bấm nút dưới đây để tải file <code>MuseMail_AutoOTP.js</code> và mở bằng Scriptable.</li>
+            <li>Từ nay sau khi tạo Mail (hoặc gõ 2 lần mặt lưng iPhone), bấm <strong>"📲 Canh Ngầm &amp; Nổ Banner iOS"</strong> &rarr; OTP về là tự Copy sẵn, anh chỉ việc bấm <strong>Dán (Paste)</strong> ngay trong Muse!</li>
+          </ol>
+        </div>
+        <button type="button" id="btnDownloadScriptable" class="btn btn-hero" style="font-size: 15px; padding: 13px;">
+          📥 Tải Script Chạy Ngầm iOS (MuseMail_AutoOTP.js)
+        </button>
+
+        <div class="field-group" style="margin-top: 12px;">
+          <label class="field-label">Tùy chọn nâng cao: Mã Bark Push iOS (Nếu anh dùng app Bark)</label>
+          <input type="text" id="inputBarkKey" placeholder="Nhập Bark Key (tự bắn Push autoCopy=1 khi có OTP)" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Xem Chi Tiết Nội Dung Email / Nhập Danh Sách Acc -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <strong id="modalTitle" style="font-size: 16px;">Chi tiết</strong>
+        <button type="button" id="btnCloseModal" class="btn btn-secondary btn-sm">✕ Đóng</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Thanh Điều Hướng Đáy Chuẩn iOS -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="tab-create">
+      <span class="nav-icon">⚡</span>
+      <span>Tạo Mail &amp; OTP</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-accounts">
+      <span class="nav-icon">📋</span>
+      <span>Danh Sách Acc</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-setup">
+      <span class="nav-icon">📲</span>
+      <span>Chạy Ngầm iOS</span>
+    </button>
+  </nav>
+
+  <script src="./js/providers.js"></script>
+  <script src="./js/otp-extractor.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/scriptable-gen.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
