@@ -42,6 +42,10 @@
           <button type="button" id="btnCopyOtpNow" class="btn btn-success btn-sm">📋 Copy Mã OTP</button>
           <a id="btnVerifyLink" href="#" target="_blank" rel="noopener" class="btn btn-warning btn-sm" style="display: none; text-decoration: none;">🔗 Mở Link Xác Thực</a>
         </div>
+        <div class="verdict-row" style="margin-top: 10px;">
+          <button type="button" id="btnBannerTickSuccess" class="btn btn-tick-ok">✅ Thành Công (Lưu)</button>
+          <button type="button" id="btnBannerTickFail" class="btn btn-tick-fail">❌ Thất Bại (Xóa)</button>
+        </div>
       </div>
 
       <!-- Khung cấu hình Link Web tạo Mail & Tùy chọn nhanh -->
@@ -113,12 +117,18 @@
             </button>
           </div>
 
-          <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
-            <button type="button" id="btnSaveCurrentAcc" class="btn btn-success btn-sm" style="flex: 1;">
-              💾 Lưu vào Danh Sách Acc
+          <div class="verdict-row">
+            <button type="button" id="btnTickSuccess" class="btn btn-tick-ok">
+              ✅ Thành Công (Lưu)
             </button>
+            <button type="button" id="btnTickFail" class="btn btn-tick-fail">
+              ❌ Thất Bại (Tự xóa)
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
             <button type="button" id="btnRunBgScriptable" class="btn btn-secondary btn-sm" style="flex: 1;">
-              📲 Canh Ngầm &amp; Nổ Banner iOS
+              📲 Canh Ngầm &amp; Nổ Banner OTP Trên iOS
             </button>
           </div>
         </div>

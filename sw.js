@@ -1,4 +1,4 @@
-const CACHE_NAME = "muse-mail-otp-v2";
+const CACHE_NAME = "muse-mail-otp-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

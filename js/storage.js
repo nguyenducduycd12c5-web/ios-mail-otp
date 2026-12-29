@@ -78,6 +78,19 @@ window.AccountStorage = (() => {
     return saveAccounts(list);
   }
 
+  function isAccountSaved(email) {
+    if (!email) return false;
+    const lower = email.trim().toLowerCase();
+    return loadAccounts().some((a) => a.email.toLowerCase() === lower);
+  }
+
+  function deleteAccountByEmail(email) {
+    if (!email) return loadAccounts();
+    const lower = email.trim().toLowerCase();
+    const filtered = loadAccounts().filter((a) => a.email.toLowerCase() !== lower);
+    return saveAccounts(filtered);
+  }
+
   function deleteAccount(id) {
     const filtered = loadAccounts().filter((a) => a.id !== id);
     return saveAccounts(filtered);
@@ -203,7 +216,9 @@ window.AccountStorage = (() => {
     loadSettings,
     saveSettings,
     loadAccounts,
+    isAccountSaved,
     upsertAccount,
+    deleteAccountByEmail,
     deleteAccount,
     clearAllAccounts,
     formatDateShort,

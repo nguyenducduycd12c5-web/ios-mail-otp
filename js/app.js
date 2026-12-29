@@ -83,6 +83,16 @@
     if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
   }
 
+  function syncTickButtonsState() {
+    const saved = activeMailbox && AccountStorage.isAccountSaved(activeMailbox.email);
+    ["btnTickSuccess", "btnBannerTickSuccess"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.classList.toggle("saved", Boolean(saved));
+      el.textContent = saved ? "✅ Đã Lưu Thành Công" : "✅ Thành Công (Lưu)";
+    });
+  }
+
   function updateActiveMailboxUi() {
     if (!activeMailbox) return;
     $("activeMailBox").style.display = "block";
@@ -91,6 +101,37 @@
     $("valDob").textContent = activeMailbox.dob;
     $("valPass").textContent = activeMailbox.password;
     $("linkOpenWebInbox").href = activeMailbox.inboxWebUrl;
+    syncTickButtonsState();
+  }
+
+  function markCurrentSuccess() {
+    if (!activeMailbox) return;
+    AccountStorage.upsertAccount({
+      ...activeMailbox,
+      otp: lastDetectedOtp && lastDetectedOtp !== "LINK" ? lastDetectedOtp : (activeMailbox.otp || ""),
+      note: $("inputNote").value.trim() || activeMailbox.note || "Muse",
+      regStatus: "success"
+    });
+    updateCounterBadges();
+    syncTickButtonsState();
+    showToast(`✅ Đã thêm ${activeMailbox.email} vào Danh sách!`);
+  }
+
+  function markCurrentFailed() {
+    if (!activeMailbox) return;
+    const failedMail = activeMailbox.email;
+    AccountStorage.deleteAccountByEmail(failedMail);
+    stopPolling();
+    activeMailbox = null;
+    lastDetectedOtp = "";
+    currentMessages = [];
+    $("activeMailBox").style.display = "none";
+    $("otpBanner").style.display = "none";
+    $("inboxList").innerHTML = "";
+    $("pollDot").classList.add("dot-idle");
+    $("pollStatusText").textContent = "Đã xóa mail thất bại. Bấm 'Tạo Mail Mới' để làm acc tiếp theo!";
+    updateCounterBadges();
+    showToast(`🗑️ Đã tự xóa bỏ mail thất bại: ${failedMail}`);
   }
 
   async function handleCreateMail() {
@@ -125,7 +166,6 @@
       await clipTask;
 
       updateActiveMailboxUi();
-      AccountStorage.upsertAccount({ ...mb, otp: "" });
       updateCounterBadges();
       startPolling();
       showToast(`✅ Đã tạo & Copy: ${mb.email}`);
@@ -199,12 +239,15 @@
 
     const cfg = AccountStorage.loadSettings();
     if (otp !== "LINK") {
-      AccountStorage.upsertAccount({
-        ...activeMailbox,
-        otp,
-        note: $("inputNote").value.trim() || activeMailbox.note || "Muse"
-      });
-      updateCounterBadges();
+      if (AccountStorage.isAccountSaved(activeMailbox.email)) {
+        AccountStorage.upsertAccount({
+          ...activeMailbox,
+          otp,
+          note: $("inputNote").value.trim() || activeMailbox.note || "Muse"
+        });
+        updateCounterBadges();
+      }
+      syncTickButtonsState();
       OtpExtractor.fireAlertNotification(otp, activeMailbox.email, cfg.barkKey);
       showToast(`🔔 Đã bắt được OTP: ${otp} — Chạm để Copy!`);
     } else {
@@ -271,8 +314,8 @@
     container.innerHTML = list.map((acc) => `
       <div class="acc-item" data-id="${escapeHtml(acc.id)}">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div class="acc-email">${escapeHtml(acc.email)}</div>
-          ${acc.otp ? `<span class="tag-otp">OTP: ${escapeHtml(acc.otp)}</span>` : `<span style="font-size:11px;color:#94a3b8;">Chờ OTP</span>`}
+          <div class="acc-email">✅ ${escapeHtml(acc.email)}</div>
+          ${acc.otp ? `<span class="tag-otp">OTP: ${escapeHtml(acc.otp)}</span>` : `<span class="tag-otp">Thành công</span>`}
         </div>
         <div class="acc-meta">
           <span>🔑 Pass: <strong>${escapeHtml(acc.password || "-")}</strong></span>
@@ -285,7 +328,7 @@
           <button type="button" class="btn btn-secondary btn-sm act-copy-mail">📧 Copy Mail</button>
           <button type="button" class="btn btn-secondary btn-sm act-relisten">🔄 Lấy lại OTP</button>
           <button type="button" class="btn btn-secondary btn-sm act-edit-note">✏️ Ghi chú/Mã mời</button>
-          <button type="button" class="btn btn-danger btn-sm act-delete">✕</button>
+          <button type="button" class="btn btn-danger btn-sm act-delete">❌ Thất bại (Xóa)</button>
         </div>
       </div>
     `).join("");
@@ -330,10 +373,12 @@
         }
       });
       card.querySelector(".act-delete").addEventListener("click", () => {
-        if (confirm(`Xóa ${acc.email} khỏi danh sách?`)) {
-          AccountStorage.deleteAccount(acc.id);
-          renderAccountsList();
+        AccountStorage.deleteAccount(acc.id);
+        renderAccountsList();
+        if (activeMailbox && activeMailbox.email.toLowerCase() === acc.email.toLowerCase()) {
+          syncTickButtonsState();
         }
+        showToast(`🗑️ Đã xóa ${acc.email}!`);
       });
     });
   }
@@ -406,15 +451,15 @@
       copyOtpHandler();
     });
 
-    $("btnSaveCurrentAcc").addEventListener("click", () => {
-      if (!activeMailbox) return;
-      AccountStorage.upsertAccount({
-        ...activeMailbox,
-        otp: lastDetectedOtp !== "LINK" ? lastDetectedOtp : "",
-        note: $("inputNote").value.trim() || "Muse"
-      });
-      updateCounterBadges();
-      showToast("💾 Đã lưu vào Danh Sách Acc!");
+    $("btnTickSuccess").addEventListener("click", markCurrentSuccess);
+    $("btnTickFail").addEventListener("click", markCurrentFailed);
+    $("btnBannerTickSuccess").addEventListener("click", (e) => {
+      e.stopPropagation();
+      markCurrentSuccess();
+    });
+    $("btnBannerTickFail").addEventListener("click", (e) => {
+      e.stopPropagation();
+      markCurrentFailed();
     });
 
     $("btnRunBgScriptable").addEventListener("click", () => {

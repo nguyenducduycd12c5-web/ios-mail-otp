@@ -220,6 +220,39 @@ input:focus, select:focus, textarea:focus {
   padding: 9px 12px;
 }
 
+.verdict-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-tick-ok {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: 2px solid transparent;
+  padding: 12px 10px;
+  font-size: 14px;
+  border-radius: 13px;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+}
+
+.btn-tick-ok.saved {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #6ee7b7;
+  box-shadow: none;
+}
+
+.btn-tick-fail {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.32) 100%);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.48);
+  padding: 12px 10px;
+  font-size: 14px;
+  border-radius: 13px;
+}
+
 .btn-sm {
   padding: 8px 11px;
   font-size: 12px;
