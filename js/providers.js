@@ -1,13 +1,13 @@
 // Quản lý nguồn tạo Mail Hide (Tinyhost.shop, custom domain, hoặc 1secmail) & tạo hồ sơ Muse
 window.MailProviders = (() => {
   const MUSE_CLEAN_DOMAINS = [
-    "workhorsefilms.com", "parisdaily.fr", "empva11.com", "orbixacoa.com",
-    "depdocla.net", "dreamadventure.org", "jrhmail.com", "bbmailku.com",
-    "bangdieukhien.net", "kpmn-design.org"
+    "ironbrookco.com", "rezeptegesunde.com", "orbixacoa.com", "kpmn-design.org",
+    "parisdaily.fr", "skingkong.com", "bbmailku.com", "empva11.com",
+    "depdocla.net", "bangdieukhien.net"
   ];
 
-  const BLOCKED_PATTERNS = [".io.vn", "gmail.com", "googlemail.com", "icloud.com"];
-  const CLEAN_TLDS = [".com", ".net", ".org", ".fr", ".site", ".online", ".shop"];
+  const BLOCKED_PATTERNS = [".io.vn", "gmail.com", "googlemail.com", "icloud.com", "clone", "spam", "temp", "trash", "fake"];
+  const CLEAN_TLDS = [".com", ".org", ".net", ".fr"];
 
   const JP_FIRST = ["kenji", "haruto", "sota", "ren", "yuto", "riku", "kaito", "aoi", "sakura", "yui", "hikari", "takumi", "naoki", "daiki", "ryo"];
   const JP_LAST = ["sato", "suzuki", "tanaka", "ito", "watanabe", "yamamoto", "nakamura", "kobayashi", "kato", "yoshida", "yamada"];
@@ -118,9 +118,9 @@ window.MailProviders = (() => {
       const data = await res.json();
       const rawList = Array.isArray(data.domains) ? data.domains : [];
       const prioritized = [
-        ...rawList.filter((d) => MUSE_CLEAN_DOMAINS.includes(d)),
+        ...MUSE_CLEAN_DOMAINS,
         ...rawList.filter((d) => !MUSE_CLEAN_DOMAINS.includes(d) && isCleanDomain(d, strictMuse)),
-        ...rawList.filter((d) => !isCleanDomain(d, strictMuse) && isCleanDomain(d, false))
+        ...rawList.filter((d) => !MUSE_CLEAN_DOMAINS.includes(d) && !isCleanDomain(d, strictMuse) && isCleanDomain(d, false))
       ];
       const unique = [...new Set(prioritized)];
       if (unique.length > 0) {
@@ -168,6 +168,13 @@ window.MailProviders = (() => {
 
     const user = (customPrefix || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") || profile.username;
     let domain = selectedDomain && selectedDomain !== "auto" ? selectedDomain : parsed.fixedDomain;
+
+    if (domain && parsed.provider === "tinyhost" && !parsed.fixedDomain) {
+      const stillOnline = await checkTinyhostMx(parsed.baseOrigin, domain);
+      if (!stillOnline) {
+        throw new Error(`Tên miền ${domain} hiện đang Offline MX, anh chọn tên miền ⭐ khác hoặc để Tự chọn nhé!`);
+      }
+    }
 
     if (!domain) {
       const candidates = await fetchAvailableDomains(rawUrl, true);

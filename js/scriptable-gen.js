@@ -16,9 +16,9 @@ window.ScriptableBridge = (() => {
 const APP_WEB_URL = "${cleanWebUrl}";
 const BASE_API = "https://tinyhost.shop";
 const CLEAN_DOMAINS = [
-  "workhorsefilms.com", "parisdaily.fr", "empva11.com", "orbixacoa.com",
-  "depdocla.net", "dreamadventure.org", "jrhmail.com", "bbmailku.com",
-  "bangdieukhien.net", "kpmn-design.org"
+  "ironbrookco.com", "rezeptegesunde.com", "orbixacoa.com", "kpmn-design.org",
+  "parisdaily.fr", "skingkong.com", "bbmailku.com", "empva11.com",
+  "depdocla.net", "bangdieukhien.net"
 ];
 const FIRST = ["kenji","haruto","sota","ren","yuto","riku","kaito","aoi","sakura","takumi","naoki"];
 const LAST = ["sato","suzuki","tanaka","ito","watanabe","yamamoto","nakamura","kobayashi","kato"];
